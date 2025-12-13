@@ -1,0 +1,1316 @@
+================================================================================
+                    OWNER/ADMIN - COMPLETE GUIDE
+================================================================================
+
+PROJECT: TeamTask Pro
+DATE: December 13, 2025
+AUDIENCE: Project Owner/Admin
+
+This document explains everything you (as the owner) can do in the system,
+what capabilities you have, and how to manage the entire SaaS application.
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+
+1. Overview - What is an Owner?
+2. Owner vs Other Roles
+3. All Owner Capabilities (Detailed)
+4. Owner Dashboard Structure
+5. Database Tables for Owner
+6. Step-by-step Workflows
+7. Payment & Billing Management
+8. Security Considerations
+9. Common Scenarios & Solutions
+10. Maintenance Tasks
+
+================================================================================
+1. OVERVIEW - WHAT IS AN OWNER?
+================================================================================
+
+The OWNER is the person who created the SaaS application.
+
+YOUR RESPONSIBILITIES:
+  ✓ Manage subscription plans and pricing
+  ✓ Monitor revenue and financial metrics
+  ✓ Manage all customer accounts (tenants)
+  ✓ Handle user disputes and support escalations
+  ✓ Maintain system health and security
+  ✓ Configure payment processing
+  ✓ Manage feature rollout and system updates
+  ✓ Generate business reports
+
+YOUR POWER:
+  ✓ You can see ALL data across ALL customers
+  ✓ You can modify any customer's account
+  ✓ You can impersonate any customer/admin
+  ✓ You can issue refunds and credits
+  ✓ You can suspend/delete accounts
+  ✓ You control feature availability
+
+YOUR PRIVILEGES:
+  ✓ Access to /admin dashboard (no other role has this)
+  ✓ View all financial data
+  ✓ Configure payment methods
+  ✓ Manage API keys and tokens
+  ✓ View system logs and errors
+  ✓ Create and manage subscription plans
+
+
+================================================================================
+2. OWNER VS OTHER ROLES - PERMISSION MATRIX
+================================================================================
+
+┌─────────────────────┬────────┬──────────────┬──────────┬────────┐
+│ Capability          │ Owner  │ Tenant Admin │ Team Lead│ Member │
+├─────────────────────┼────────┼──────────────┼──────────┼────────┤
+│ Access /admin       │   ✅   │      ❌      │    ❌    │   ❌   │
+│ Create Plan         │   ✅   │      ❌      │    ❌    │   ❌   │
+│ Change Plan Price   │   ✅   │      ❌      │    ❌    │   ❌   │
+│ View All Revenue    │   ✅   │      ❌      │    ❌    │   ❌   │
+│ Issue Refunds       │   ✅   │      ❌      │    ❌    │   ❌   │
+│ View All Customers  │   ✅   │      ❌      │    ❌    │   ❌   │
+│ Suspend Customer    │   ✅   │      ❌      │    ❌    │   ❌   │
+│ View All Users      │   ✅   │      ❌      │    ❌    │   ❌   │
+│ Manage Payment Gway │   ✅   │      ❌      │    ❌    │   ❌   │
+│ System Logs         │   ✅   │      ❌      │    ❌    │   ❌   │
+│ Feature Flags       │   ✅   │      ❌      │    ❌    │   ❌   │
+│                     │        │              │          │        │
+│ Manage Own Tenant   │   ❌   │      ✅      │    ❌    │   ❌   │
+│ Manage Teams        │   ❌   │      ✅      │    ❌    │   ❌   │
+│ View Own Usage      │   ❌   │      ✅      │    ❌    │   ❌   │
+│                     │        │              │          │        │
+│ Create Projects     │   ❌   │      ✅      │    ✅    │   ❌   │
+│ Manage Projects     │   ❌   │      ✅      │    ✅    │   ❌   │
+│ Assign Tasks        │   ❌   │      ✅      │    ✅    │   ❌   │
+│                     │        │              │          │        │
+│ Create Tasks        │   ❌   │      ✅      │    ✅    │   ✅   │
+│ Edit Own Tasks      │   ❌   │      ✅      │    ✅    │   ✅   │
+│ Complete Tasks      │   ❌   │      ✅      │    ✅    │   ✅   │
+│ Comment             │   ❌   │      ✅      │    ✅    │   ✅   │
+└─────────────────────┴────────┴──────────────┴──────────┴────────┘
+
+LEGEND:
+  ✅ = Can do this
+  ❌ = Cannot do this
+
+
+================================================================================
+3. ALL OWNER CAPABILITIES (DETAILED)
+================================================================================
+
+------- 3.1 SUBSCRIPTION PLANS -------
+
+WHAT: Create and manage subscription tiers
+
+PLANS YOU MANAGE:
+  Starter (e.g., $29/month)
+    └─ Max 5 projects
+    └─ Max 10 team members
+    └─ 5 GB storage
+    └─ Basic support
+
+  Pro (e.g., $99/month)
+    └─ Max 50 projects
+    └─ Max 100 team members
+    └─ 100 GB storage
+    └─ Priority support
+
+  Enterprise (e.g., $499/month)
+    └─ Unlimited projects
+    └─ Unlimited team members
+    └─ Unlimited storage
+    └─ Dedicated support
+
+HOW YOU USE IT:
+  1. Go to /admin/subscriptions/plans
+  2. Click "Create New Plan"
+  3. Fill in:
+     - Plan name
+     - Monthly price (in cents, e.g., 2999 = $29.99)
+     - Yearly price
+     - Feature list (JSON or checkbox)
+     - Limits:
+       * max_projects
+       * max_team_members
+       * max_storage_gb
+       * max_api_calls_per_month
+  4. Save
+  5. Plan is now available for new signups
+
+HOW CUSTOMERS USE IT:
+  - During signup, they choose a plan
+  - After paying, their account is linked to that plan
+  - System enforces limits (can't create more projects than allowed)
+  - They can upgrade/downgrade from their dashboard
+
+
+------- 3.2 VIEWING & MANAGING CUSTOMERS -------
+
+WHAT: See all customers, their usage, and account status
+
+CUSTOMER LIST:
+  1. Go to /admin/customers
+  2. You see:
+     ├─ Organization name
+     ├─ Admin email
+     ├─ Current plan
+     ├─ Signup date
+     ├─ Payment status
+     ├─ Active/Inactive
+     ├─ Last login
+     └─ Usage (% of limits)
+
+CUSTOMER DETAILS (Click on customer):
+  1. Organization info
+     ├─ Name, slug, subdomain
+     ├─ Logo, description
+     └─ Settings
+  
+  2. Subscription info
+     ├─ Current plan
+     ├─ Next billing date
+     ├─ Payment method
+     ├─ Auto-renew: Yes/No
+     └─ Upgrade/Downgrade
+  
+  3. Usage metrics
+     ├─ Projects created: 3/5
+     ├─ Team members: 8/10
+     ├─ Storage used: 2.5/5 GB
+     ├─ API calls: 50,000/100,000
+     └─ Users created: 10
+  
+  4. Activity
+     ├─ Recent logins
+     ├─ Task creation trend
+     └─ API usage graph
+
+ACTIONS YOU CAN TAKE:
+  ✅ Change their plan
+  ✅ Issue credits/discounts
+  ✅ Extend trial period
+  ✅ Suspend account (block access)
+  ✅ Reactivate suspended account
+  ✅ Delete account permanently
+  ✅ Send message to their admin
+  ✅ Impersonate as their admin (for support)
+
+
+------- 3.3 BILLING & PAYMENTS -------
+
+WHAT: Monitor revenue, invoices, and payments
+
+REVENUE DASHBOARD:
+  1. Go to /admin/billing
+  2. You see:
+     ├─ Total Revenue (all time)
+     ├─ Monthly Recurring Revenue (MRR)
+     ├─ Annual Recurring Revenue (ARR)
+     ├─ New customers this month
+     ├─ Cancelled subscriptions
+     ├─ Churn rate (%)
+     ├─ Average revenue per customer
+     └─ Growth graphs
+
+INVOICES:
+  1. Go to /admin/billing/invoices
+  2. View all invoices (all customers)
+  3. For each invoice:
+     ├─ Invoice number
+     ├─ Customer name
+     ├─ Amount
+     ├─ Due date
+     ├─ Status (Paid, Pending, Overdue, Failed)
+     └─ Actions: Send reminder, Mark paid, Cancel
+
+PAYMENTS:
+  1. Go to /admin/billing/payments
+  2. View all payments received
+  3. For each payment:
+     ├─ Date
+     ├─ Customer
+     ├─ Amount
+     ├─ Payment method (Card, Bank, PayPal)
+     ├─ Status (Success, Failed, Pending)
+     └─ Transaction ID
+
+FAILED PAYMENTS:
+  1. Go to /admin/billing/failed-payments
+  2. You see customers whose payment failed
+  3. Retry payment automatically or manually
+  4. If multiple failures: Send email reminder to customer
+  5. After N failures: Suspend account
+
+REFUNDS & CREDITS:
+  1. Go to /admin/billing/refunds
+  2. Issue refund:
+     ├─ Select invoice
+     ├─ Enter refund amount
+     ├─ Reason (dissatisfied, duplicate, etc)
+     ├─ Refund method (original card, credit)
+     └─ Send notification to customer
+  3. Refund is processed to customer's payment method
+  4. Can view refund status
+
+
+------- 3.4 VIEWING ALL USERS -------
+
+WHAT: See all users across all customers
+
+USER LIST:
+  1. Go to /admin/users
+  2. See all registered users:
+     ├─ Name
+     ├─ Email
+     ├─ Their tenant/organization
+     ├─ Role (admin/member)
+     ├─ Account created date
+     ├─ Last login
+     └─ Status (Active/Inactive/Suspended)
+
+USER DETAILS:
+  1. Click on user
+  2. See:
+     ├─ Profile info
+     ├─ Organizations they belong to
+     ├─ Roles in each organization
+     ├─ Login history
+     ├─ Activity timeline
+     └─ 2FA status
+
+ACTIONS:
+  ✅ Deactivate user (prevent login)
+  ✅ Reactivate user
+  ✅ Reset their password
+  ✅ Force password change on next login
+  ✅ Enable/Disable 2FA
+  ✅ View their activity log
+  ✅ Send message/notification
+
+
+------- 3.5 PAYMENT GATEWAY SETUP -------
+
+WHAT: Configure payment processing (Stripe, Razorpay, etc.)
+
+SETTINGS TO CONFIGURE:
+  1. Go to /admin/settings/payments
+  
+  2. Choose payment provider:
+     ├─ Stripe (for US/EU/Global)
+     ├─ Razorpay (for India)
+     ├─ PayPal
+     └─ Multiple providers at once
+  
+  3. For Stripe:
+     ├─ API Key (Publishable)
+     ├─ Secret Key
+     ├─ Webhook endpoint URL
+     ├─ Test mode: On/Off
+     └─ Supported currencies
+  
+  4. For Razorpay:
+     ├─ Key ID
+     ├─ Key Secret
+     ├─ Webhook endpoint
+     └─ Test mode
+  
+  5. Configure billing:
+     ├─ Invoice prefix (INV-)
+     ├─ Tax rate (0-25%)
+     ├─ Invoice email sender
+     └─ Payment retry attempts
+
+TESTING:
+  1. Enable test mode
+  2. Use test card: 4242 4242 4242 4242
+  3. Verify webhooks are working
+  4. Test refund process
+  5. Disable test mode when ready
+
+
+------- 3.6 SYSTEM ADMINISTRATION -------
+
+WHAT: Maintain the overall system
+
+DATABASE MANAGEMENT:
+  1. Go to /admin/system/database
+  2. Can:
+     ├─ View database size
+     ├─ See table sizes
+     ├─ Backup database
+     ├─ Restore from backup
+     ├─ Optimize database
+     └─ View migration history
+
+LOGS & MONITORING:
+  1. Go to /admin/system/logs
+  2. View:
+     ├─ Error logs (500 errors, etc)
+     ├─ Access logs (who logged in when)
+     ├─ API logs (API calls)
+     ├─ Database logs (slow queries)
+     ├─ Email logs (sent emails)
+     └─ Payment logs (payment attempts)
+
+SYSTEM STATUS:
+  1. Go to /admin/system/status
+  2. See:
+     ├─ Server health
+     ├─ Database connection
+     ├─ API uptime
+     ├─ Queue status
+     ├─ Email service
+     ├─ Payment service
+     ├─ File storage
+     └─ CDN status
+
+EMAIL CONFIGURATION:
+  1. Go to /admin/settings/email
+  2. Configure:
+     ├─ SMTP server
+     ├─ From email address
+     ├─ From name
+     ├─ Reply-to email
+     └─ Test email
+
+FEATURE FLAGS:
+  1. Go to /admin/settings/features
+  2. Control:
+     ├─ New features (enable/disable globally)
+     ├─ Beta features (enable for specific tenants)
+     ├─ Gradual rollout (e.g., enable for 10%, then 50%)
+     ├─ A/B testing flags
+     └─ Feature deprecation
+
+
+------- 3.7 SECURITY & COMPLIANCE -------
+
+WHAT: Manage security and legal requirements
+
+API KEYS:
+  1. Go to /admin/security/api-keys
+  2. Create API keys for:
+     ├─ External integrations
+     ├─ Mobile app access
+     ├─ Third-party services
+  3. For each key:
+     ├─ Set permissions (read/write)
+     ├─ Rate limits
+     ├─ IP whitelist
+     ├─ Expiration date
+     └─ Revoke if compromised
+
+AUDIT LOGS:
+  1. Go to /admin/security/audit-logs
+  2. See ALL actions:
+     ├─ Who: User name/ID
+     ├─ What: Action taken (create/update/delete)
+     ├─ Where: Which resource
+     ├─ When: Timestamp
+     ├─ How: IP address, user agent
+     └─ Why: Additional context
+  3. Filter by:
+     ├─ Date range
+     ├─ User
+     ├─ Action type
+     ├─ Resource type
+     └─ Tenant
+
+GDPR & DATA COMPLIANCE:
+  1. Go to /admin/security/compliance
+  2. Handle:
+     ├─ Data export requests
+     ├─ Data deletion requests
+     ├─ Generate compliance reports
+     └─ Download customer data
+
+TWO-FACTOR AUTHENTICATION:
+  1. Go to /admin/security/2fa
+  2. Can:
+     ├─ Force 2FA for all users
+     ├─ Force 2FA for specific users
+     ├─ View 2FA status
+     ├─ Generate recovery codes
+     └─ Reset 2FA for user
+
+IP WHITELISTING:
+  1. Go to /admin/security/ip-whitelist
+  2. Restrict:
+     ├─ Admin access to specific IPs
+     ├─ Customer access by IP
+     ├─ API access by IP
+     └─ Webhook IP verification
+
+
+------- 3.8 REPORTING & ANALYTICS -------
+
+WHAT: Generate business and technical reports
+
+BUSINESS METRICS:
+  1. Go to /admin/reports/business
+  2. See:
+     ├─ Revenue trends
+     ├─ Customer acquisition
+     ├─ Customer churn
+     ├─ Lifetime value
+     ├─ Average plan tier
+     └─ Payment method breakdown
+
+PRODUCT ANALYTICS:
+  1. Go to /admin/reports/product
+  2. See:
+     ├─ Most used features
+     ├─ Feature adoption rate
+     ├─ Daily active users
+     ├─ Weekly active users
+     ├─ User engagement
+     └─ Onboarding completion
+
+TECHNICAL METRICS:
+  1. Go to /admin/reports/technical
+  2. See:
+     ├─ API response times
+     ├─ Error rates
+     ├─ Database performance
+     ├─ Server load
+     ├─ Storage usage
+     └─ Backup status
+
+CUSTOM REPORTS:
+  1. Go to /admin/reports/custom
+  2. Create:
+     ├─ Select metrics
+     ├─ Date range
+     ├─ Segmentation (by plan, region, etc)
+     ├─ Chart type
+     └─ Save as template
+
+EXPORT OPTIONS:
+  ✅ CSV export
+  ✅ PDF export
+  ✅ Excel export
+  ✅ Scheduled email delivery
+  ✅ API access to data
+
+
+================================================================================
+4. OWNER DASHBOARD STRUCTURE
+================================================================================
+
+When you log in as owner, you get access to /admin dashboard:
+
+/ADMIN (Owner Only)
+│
+├── DASHBOARD (Overview)
+│   ├─ Revenue card (Total, MRR, ARR)
+│   ├─ Customer count
+│   ├─ Active users
+│   ├─ System status
+│   ├─ Revenue graph (last 30 days)
+│   ├─ Recent transactions
+│   ├─ Alerts (failed payments, errors)
+│   └─ Quick actions
+│
+├── CUSTOMERS
+│   ├─ List all tenants
+│   ├─ Search by name/email
+│   ├─ Filter by plan, status
+│   ├─ View usage metrics
+│   ├─ Manage subscription
+│   ├─ Suspend/delete
+│   ├─ Impersonate admin
+│   └─ Send message
+│
+├── SUBSCRIPTIONS
+│   ├─ Manage Plans
+│   │  ├─ Create plan
+│   │  ├─ Edit plan
+│   │  ├─ Change pricing
+│   │  ├─ Add/remove features
+│   │  └─ Deprecate plan
+│   │
+│   ├─ View Subscriptions
+│   │  ├─ All active subscriptions
+│   │  ├─ Upgrades/downgrades
+│   │  ├─ Cancellations
+│   │  └─ Renewal dates
+│   │
+│   └─ Promotions
+│      ├─ Create coupon codes
+│      ├─ Set discount %
+│      ├─ Set expiration
+│      └─ Track usage
+│
+├── BILLING & PAYMENTS
+│   ├─ Revenue Dashboard
+│   │  ├─ Total revenue
+│   │  ├─ Monthly recurring (MRR)
+│   │  ├─ Annual recurring (ARR)
+│   │  ├─ Churn rate
+│   │  └─ Growth chart
+│   │
+│   ├─ Invoices
+│   │  ├─ All invoices
+│   │  ├─ By status (paid, pending, failed)
+│   │  ├─ Send reminder
+│   │  ├─ Mark as paid
+│   │  └─ Download PDF
+│   │
+│   ├─ Payments
+│   │  ├─ Payment history
+│   │  ├─ By method (card, bank, paypal)
+│   │  ├─ Transaction details
+│   │  └─ Refund history
+│   │
+│   ├─ Failed Payments
+│   │  ├─ List failed payments
+│   │  ├─ Retry payment
+│   │  ├─ Send reminder email
+│   │  └─ Suspend account
+│   │
+│   └─ Refunds
+│      ├─ Issue refund
+│      ├─ Refund history
+│      └─ Refund status tracking
+│
+├── USERS (Global)
+│   ├─ All users across all tenants
+│   ├─ Search by name/email
+│   ├─ Filter by organization
+│   ├─ View activity logs
+│   ├─ Deactivate/reactivate
+│   ├─ Force password reset
+│   ├─ Manage 2FA
+│   └─ View user analytics
+│
+├── SETTINGS
+│   ├─ Payment Gateway
+│   │  ├─ Stripe setup
+│   │  ├─ Razorpay setup
+│   │  ├─ PayPal setup
+│   │  ├─ Test mode
+│   │  └─ Webhook configuration
+│   │
+│   ├─ Email Configuration
+│   │  ├─ SMTP settings
+│   │  ├─ From email
+│   │  ├─ Email templates
+│   │  └─ Test email
+│   │
+│   ├─ Feature Flags
+│   │  ├─ New features
+│   │  ├─ Beta features
+│   │  ├─ Gradual rollout
+│   │  └─ A/B tests
+│   │
+│   └─ General
+│      ├─ Company name
+│      ├─ Logo
+│      ├─ Support email
+│      └─ Support phone
+│
+├── REPORTS
+│   ├─ Business Reports
+│   │  ├─ Revenue trends
+│   │  ├─ Customer growth
+│   │  ├─ Churn analysis
+│   │  └─ LTV analysis
+│   │
+│   ├─ Product Reports
+│   │  ├─ Feature adoption
+│   │  ├─ User engagement
+│   │  ├─ DAU/WAU
+│   │  └─ Onboarding metrics
+│   │
+│   ├─ Technical Reports
+│   │  ├─ API performance
+│   │  ├─ Error rates
+│   │  ├─ Server health
+│   │  └─ Uptime metrics
+│   │
+│   └─ Export
+│      ├─ Export as CSV
+│      ├─ Export as PDF
+│      ├─ Schedule delivery
+│      └─ API access
+│
+└── SECURITY
+    ├─ Audit Logs
+    │  ├─ View all actions
+    │  ├─ Filter by user/action
+    │  ├─ Export logs
+    │  └─ Compliance reports
+    │
+    ├─ API Keys
+    │  ├─ Create key
+    │  ├─ Set permissions
+    │  ├─ Rate limiting
+    │  └─ Revoke key
+    │
+    ├─ 2FA Management
+    │  ├─ Enforce 2FA
+    │  ├─ View status
+    │  └─ Reset 2FA
+    │
+    ├─ IP Whitelist
+    │  ├─ Add IP
+    │  ├─ Allowed IPs
+    │  └─ Test access
+    │
+    ├─ Compliance
+    │  ├─ Data export
+    │  ├─ Data deletion
+    │  ├─ GDPR reports
+    │  └─ Audit trails
+    │
+    └─ System Status
+       ├─ Server health
+       ├─ Database
+       ├─ Email service
+       ├─ Payment gateway
+       ├─ File storage
+       └─ Backups
+
+
+================================================================================
+5. DATABASE TABLES FOR OWNER
+================================================================================
+
+These are additional tables that only owners interact with:
+
+TABLE: owner_settings
+Purpose: Store owner configuration
+├─ stripe_api_key
+├─ stripe_secret_key
+├─ razorpay_key_id
+├─ razorpay_key_secret
+├─ paypal_email
+├─ company_name
+├─ company_logo_url
+├─ support_email
+├─ support_phone
+├─ invoice_prefix (e.g., "INV")
+├─ tax_rate_percentage
+├─ email_from_address
+├─ email_from_name
+└─ smtp_password (encrypted)
+
+TABLE: feature_flags
+Purpose: Control feature availability
+├─ feature_name (new_kanban_ui, dark_mode, etc)
+├─ enabled (global on/off)
+├─ enabled_for_tenants (JSON array of tenant IDs)
+├─ rollout_percentage (0-100, for gradual rollout)
+├─ created_at
+└─ updated_at
+
+TABLE: system_logs
+Purpose: Log system events
+├─ type (error, warning, info, security)
+├─ message (what happened)
+├─ context (JSON - additional data)
+├─ ip_address
+├─ user_agent
+├─ created_at
+
+TABLE: owner_audit_logs
+Purpose: Log all actions by anyone
+├─ user_id (who did it)
+├─ action (created, updated, deleted, accessed)
+├─ model_type (what - tasks, users, projects, etc)
+├─ model_id (which one)
+├─ changes (JSON - before/after values)
+├─ ip_address
+├─ user_agent
+├─ created_at
+
+TABLE: api_keys
+Purpose: Manage API access
+├─ name
+├─ key (hashed)
+├─ permissions (JSON)
+├─ rate_limit_per_hour
+├─ rate_limit_per_day
+├─ whitelisted_ips (JSON)
+├─ expires_at
+├─ is_active
+├─ created_at
+└─ last_used_at
+
+
+================================================================================
+6. STEP-BY-STEP WORKFLOWS
+================================================================================
+
+------- WORKFLOW 1: CREATE A NEW SUBSCRIPTION PLAN -------
+
+SCENARIO: You want to create an "Enterprise" tier at $499/month
+
+STEPS:
+1. Login as owner
+2. Go to /admin/subscriptions/plans
+3. Click "Create New Plan"
+4. Fill in form:
+   ├─ Plan Name: "Enterprise"
+   ├─ Description: "For large organizations"
+   ├─ Monthly Price: $499.00 (stored as 49900 cents)
+   ├─ Yearly Price: $4,990.00 (stored as 499000 cents)
+   ├─ Billing Cycle: Monthly/Yearly both available
+   └─ Features:
+      ├─ ☑ Unlimited Projects
+      ├─ ☑ Unlimited Team Members
+      ├─ ☑ Unlimited Storage (1TB)
+      ├─ ☑ Priority Email Support
+      ├─ ☑ Dedicated Account Manager
+      ├─ ☑ Custom Integrations
+      ├─ ☑ Advanced Reporting
+      └─ ☑ SLA (99.9% uptime)
+5. Set Limits:
+   ├─ Max Projects: -1 (unlimited)
+   ├─ Max Team Members: -1 (unlimited)
+   ├─ Max Storage GB: -1 (unlimited)
+   └─ Max API Calls/Month: 1000000 (1M)
+6. Additional Settings:
+   ├─ Color: Purple
+   ├─ Icon: Enterprise icon
+   ├─ Display Order: 3
+   └─ Is Public: Yes (show on pricing page)
+7. Click Save
+8. Plan is now created and available for:
+   ├─ New customers during signup
+   ├─ Existing customers for upgrade
+   └─ Shown on public pricing page
+
+RESULT: Customers can now select this plan
+
+
+------- WORKFLOW 2: HANDLE A CUSTOMER'S UPGRADE REQUEST -------
+
+SCENARIO: Customer emails: "We need to upgrade from Pro to Enterprise"
+
+STEPS:
+1. Login as owner
+2. Go to /admin/customers
+3. Search for customer by email/name
+4. Click on customer
+5. In "Subscription" section, click "Change Plan"
+6. Select new plan: "Enterprise"
+7. Review:
+   ├─ Current plan: Pro ($99/month)
+   ├─ New plan: Enterprise ($499/month)
+   ├─ Upgrade charge: $400 (prorated)
+   ├─ Next billing date: [calculated]
+   └─ Credit applied: $0
+8. Click "Process Upgrade"
+9. System:
+   ├─ Updates subscription in database
+   ├─ Creates invoice for $400 upgrade fee
+   ├─ Charges payment method on file
+   ├─ Sends confirmation email to customer
+   ├─ Activates new plan features
+   └─ Records in activity log
+10. Done! Customer now has Enterprise access
+
+RESULT: Customer has upgraded and new features are active
+
+
+------- WORKFLOW 3: DEBUG CUSTOMER'S ISSUE (IMPERSONATE) -------
+
+SCENARIO: Customer says: "I can't create tasks in my projects"
+
+STEPS:
+1. Login as owner
+2. Go to /admin/customers
+3. Find the customer
+4. Click "Impersonate Admin"
+5. You are now logged in AS their admin
+6. Check:
+   ├─ Go to their dashboard
+   ├─ Try creating a task
+   ├─ Check their plan limits (not exceeded?)
+   ├─ Check their project status
+   ├─ Check their team member count
+   ├─ Check for any errors
+   └─ Review their activity logs
+7. Identify issue (e.g., plan limit exceeded)
+8. Go back to owner panel
+9. Click "Stop Impersonating"
+10. Take action:
+    ├─ Issue credit for overage charges
+    ├─ Temporarily increase their limits
+    ├─ Upgrade them to higher plan
+    ├─ Or contact them with solution
+11. Send message to customer:
+    "Hi! I found the issue - you've hit your project limit.
+     I've upgraded you to Pro plan (no charge). Should be
+     working now. Please let me know if you need anything else!"
+
+RESULT: Customer's issue is resolved
+
+
+------- WORKFLOW 4: ISSUE A REFUND TO CUSTOMER -------
+
+SCENARIO: Customer had duplicate charges. You need to refund $99
+
+STEPS:
+1. Login as owner
+2. Go to /admin/billing/invoices
+3. Search for the invoice ($99 duplicate charge)
+4. Click on invoice
+5. Click "Issue Refund"
+6. Fill refund form:
+   ├─ Refund Amount: $99.00
+   ├─ Reason: Duplicate charge
+   ├─ Refund Method: Original card (default)
+   └─ Message to customer: "We've issued a full refund for the duplicate charge. It should appear in 3-5 business days. Sorry for the inconvenience!"
+7. Click "Process Refund"
+8. System:
+   ├─ Calls payment gateway (Stripe/Razorpay)
+   ├─ Processes refund to original card
+   ├─ Creates refund record in database
+   ├─ Sends refund confirmation to customer
+   ├─ Records in activity log
+   └─ Updates customer's account notes
+9. Done!
+
+RESULT: Refund is processed and customer is notified
+
+
+------- WORKFLOW 5: SUSPEND A CUSTOMER ACCOUNT -------
+
+SCENARIO: Customer is abusing the system or didn't pay
+
+STEPS:
+1. Login as owner
+2. Go to /admin/customers
+3. Find the customer
+4. Click on customer profile
+5. Scroll to "Account Status" section
+6. Click "Suspend Account"
+7. Choose reason:
+   ├─ Non-payment
+   ├─ Terms of Service violation
+   ├─ Suspected fraud
+   ├─ Abuse of system
+   └─ Other: [explain]
+8. Set suspension:
+   ├─ Duration: Temporary/Permanent
+   ├─ If temporary: How long (7 days, 30 days, etc)?
+   ├─ Send message to customer?
+   └─ Auto-resume date: [if temporary]
+9. Click "Suspend"
+10. System:
+    ├─ Sets account status to "suspended"
+    ├─ Revokes all API tokens
+    ├─ Blocks login attempts
+    ├─ Prevents any tasks/projects
+    ├─ Sends suspension notice email
+    ├─ Records in audit log
+    └─ Notifies your support team
+11. Customer cannot access until unsuspended
+
+RESULT: Customer account is locked
+
+
+------- WORKFLOW 6: MONITOR REVENUE DASHBOARD -------
+
+SCENARIO: You want to check how the business is doing
+
+STEPS:
+1. Login as owner
+2. Go to /admin/dashboard or /admin/billing/revenue
+3. You see metrics:
+   
+   TODAY'S METRICS:
+   ├─ Revenue Today: $2,100
+   ├─ New Customers: 3
+   ├─ Cancelled: 0
+   └─ Failed Payments: 1
+
+   THIS MONTH:
+   ├─ Total Revenue: $45,600
+   ├─ New Customers: 35
+   ├─ Churn: 2 customers
+   └─ Churn Rate: 1.2%
+
+   RECURRING METRICS:
+   ├─ MRR (Monthly Recurring): $42,500
+   ├─ ARR (Annual): $510,000
+   ├─ Average Revenue per Customer: $856
+   └─ Growth Rate: +12% this month
+
+   PLAN BREAKDOWN:
+   ├─ Starter (30 customers): $29 x 30 = $870
+   ├─ Pro (40 customers): $99 x 40 = $3,960
+   └─ Enterprise (5 customers): $499 x 5 = $2,495
+
+4. Click on "Failed Payments" to handle
+5. You see 1 failed payment:
+   ├─ Customer: ACME Inc
+   ├─ Amount: $99
+   ├─ Reason: Card declined
+   └─ Retry: [button]
+6. Click "Retry" to process again
+7. If fails again:
+   ├─ Send email reminder to customer
+   ├─ If 3 retries fail: Schedule account suspension
+   └─ Notify support team
+
+RESULT: You're informed about business health and can act on issues
+
+
+================================================================================
+7. PAYMENT & BILLING MANAGEMENT
+================================================================================
+
+------- HOW PAYMENTS WORK -------
+
+PAYMENT FLOW:
+1. CUSTOMER SIGNUP
+   └─ Selects plan → Provides payment info
+
+2. PAYMENT GATEWAY INTEGRATION
+   └─ You (owner) have configured Stripe/Razorpay
+   └─ Your API keys are securely stored
+
+3. PAYMENT PROCESSING
+   ├─ Customer's card is charged
+   ├─ Payment gateway returns success/failure
+   ├─ System creates payment record
+   └─ Customer account is provisioned
+
+4. RECURRING BILLING (Monthly)
+   ├─ Payment gateway auto-charges on renewal date
+   ├─ System receives webhook confirmation
+   ├─ Invoice auto-generated
+   ├─ Email sent to customer
+   └─ If fails: Retry 3 times before suspension
+
+5. REVENUE TRACKING
+   └─ Your dashboard shows real-time revenue
+
+PAYMENT METHODS:
+✅ Credit Card (Visa, Mastercard, Amex)
+✅ Bank Transfer
+✅ PayPal
+✅ Other (based on your configuration)
+
+
+------- PAYMENT FAILURES & RECOVERY -------
+
+SCENARIO 1: Customer's card gets declined
+WHAT HAPPENS:
+1. Payment gateway notifies system
+2. System retries after 3 days
+3. If still fails, retries after 7 days
+4. Final attempt after 14 days
+5. If all fail: Account suspended
+
+YOUR ACTION:
+1. Go to /admin/billing/failed-payments
+2. See customer with failed payment
+3. Send message: "Your payment failed. Please update payment method."
+4. Can click "Manual Retry" to charge again
+5. Or click "Skip & Notify" to just send reminder
+
+SCENARIO 2: Customer wants to use different card
+WHAT HAPPENS:
+1. Customer logs into their account
+2. Updates payment method
+3. System automatically retries failed payment
+4. If success: Continues service
+5. You can see it in audit log
+
+YOUR ACTION:
+1. Wait for them to update
+2. Monitor if retry succeeds
+3. If not, contact them
+
+
+------- REFUNDS & CHARGEBACKS -------
+
+TYPES OF REFUNDS:
+
+1. CUSTOMER-INITIATED REFUND
+   (Customer asks for refund)
+   YOUR DECISION:
+   - Issue refund → They get money back
+   - Issue credit → They get account credit instead
+   - Deny refund → They stay charged
+
+2. SYSTEM-INITIATED REFUND
+   (You issue due to error/compensation)
+   YOU DECIDE:
+   - Refund amount
+   - Reason
+   - Refund method (card, credit, etc)
+
+3. CHARGEBACK
+   (Customer disputes charge with bank)
+   WHAT YOU DO:
+   - Payment gateway notifies you
+   - Respond to chargeback evidence request
+   - Provide transaction proof
+   - System handles reversal
+
+
+REFUND PROCESS:
+1. Go to /admin/billing/refunds
+2. Click "Issue Refund"
+3. Select invoice to refund
+4. Enter amount and reason
+5. Choose method:
+   ├─ Original card (most common)
+   ├─ Account credit (can use for renewal)
+   └─ Manual transfer (for special cases)
+6. Add internal note (for your records)
+7. Click "Process"
+8. System:
+   ├─ Contacts payment gateway
+   ├─ Processes refund (takes 3-5 days for card)
+   ├─ Updates invoice status to "refunded"
+   ├─ Sends confirmation to customer
+   └─ Records in audit log
+
+
+================================================================================
+8. SECURITY CONSIDERATIONS
+================================================================================
+
+CRITICAL: Your account has maximum privileges!
+
+MUST DO:
+✅ Use a STRONG password (32+ characters, mix of upper/lower/numbers/symbols)
+✅ Enable 2FA (Two-Factor Authentication)
+✅ Use a password manager
+✅ Change password every 90 days
+✅ Never share login credentials
+✅ Logout after each session
+✅ Use VPN for admin access
+✅ Enable IP whitelist for your office
+
+DO NOT:
+❌ Share admin password
+❌ Use same password across sites
+❌ Write down credentials
+❌ Access admin on public WiFi
+❌ Share API keys in code/messages
+❌ Commit secrets to git
+❌ Use test credentials in production
+❌ Leave admin panel open/unattended
+
+API KEYS:
+✅ Store in .env file (never in code)
+✅ Rotate keys every 3-6 months
+✅ Set IP whitelist for keys
+✅ Set rate limits
+✅ Revoke unused keys
+❌ Expose keys in URLs
+❌ Hardcode keys in frontend
+❌ Share keys via email
+
+COMPLIANCE:
+✅ Keep audit logs (for 7 years)
+✅ Follow PCI compliance (for payment data)
+✅ Encrypt sensitive data
+✅ GDPR compliant (for EU customers)
+✅ Regular security audits
+✅ Data backups (daily)
+✅ Disaster recovery plan
+
+INCIDENT RESPONSE:
+IF COMPROMISED:
+1. Change password immediately
+2. Revoke all API keys
+3. Review audit logs for suspicious activity
+4. Notify customers if their data affected
+5. Reset all user passwords
+6. Disable 2FA and re-enable
+7. Contact Stripe/Razorpay if payment keys exposed
+
+
+================================================================================
+9. COMMON SCENARIOS & SOLUTIONS
+================================================================================
+
+------- SCENARIO 1: Customer hit their project limit -------
+
+PROBLEM: Customer can't create new projects (limit is 5, they have 5)
+SOLUTION:
+1. Check their plan (e.g., Starter = max 5 projects)
+2. You can:
+   a) Upgrade them to Pro plan (more projects)
+   b) Increase limit temporarily (as a favor)
+   c) Suggest them to archive old projects
+   d) Offer discount on upgrade
+3. Go to /admin/customers → their profile
+4. Either:
+   - Click "Change Plan" → select Pro
+   - Or click "Override Limit" → set to 10 temporarily
+5. Send message: "I've upgraded you to Pro. Enjoy unlimited projects!"
+
+RESULT: Customer can create more projects
+
+
+------- SCENARIO 2: Payment method on file expired -------
+
+PROBLEM: Customer's credit card expired, can't renew subscription
+SOLUTION:
+1. You see failed payment in dashboard
+2. Send automated reminder: "Please update your payment method"
+3. Customer updates in their account
+4. System auto-retries payment
+5. If they don't update for 7 days → account suspended
+6. Once updated → charges again automatically
+
+YOUR ACTION: Monitor failed payments, send reminders
+
+
+------- SCENARIO 3: Customer wants to downgrade -------
+
+PROBLEM: Customer wants to go from Enterprise to Pro
+SOLUTION:
+1. Customer requests upgrade via support
+2. Go to /admin/customers → their profile
+3. Click "Change Plan" → select "Pro"
+4. System shows:
+   - Credits customer for unused days
+   - Charges difference (if any)
+   - Shows new billing date
+5. Click "Process Downgrade"
+6. Customer loses Enterprise features (higher limits, support)
+7. Email sent with new plan details
+
+RESULT: Customer downgraded, billing adjusted
+
+
+------- SCENARIO 4: Need to bulk-update customers -------
+
+PROBLEM: You want to add a new feature to all Pro/Enterprise customers
+SOLUTION:
+1. Go to /admin/feature-flags
+2. Create new flag: "new_reporting_feature"
+3. Set: enabled_for_tenants = [Pro, Enterprise customers]
+4. Click "Enable"
+5. Feature appears for selected customers only
+6. Monitor adoption
+7. Once stable, enable for all customers
+
+OR MANUALLY:
+1. Go to /admin/customers
+2. Filter by Plan = "Pro"
+3. Bulk action: "Upgrade to Enterprise" (if needed)
+4. Or bulk action: "Send message" (notify about feature)
+
+RESULT: Selected customers have access
+
+
+------- SCENARIO 5: Customer disputes a charge -------
+
+PROBLEM: Customer says: "I was charged twice!"
+SOLUTION:
+1. Go to /admin/billing/invoices
+2. Search customer name
+3. Find the invoices
+4. Review:
+   - Date of charges
+   - Amount
+   - Payment method
+5. If duplicate charge:
+   - Go to /admin/billing/refunds
+   - Issue refund for $99
+   - Add note: "Duplicate charge refunded"
+6. If legitimate charge:
+   - Review with customer
+   - Explain what they paid for
+   - Check subscription timeline
+7. Send message to customer with explanation
+
+RESULT: Issue resolved, trust maintained
+
+
+------- SCENARIO 6: Server is down/slow -------
+
+PROBLEM: System is not responding, customers are affected
+SOLUTION:
+1. Go to /admin/system/status
+2. Check:
+   - Server health: Check % CPU, Memory
+   - Database: Check if responding
+   - Email: Can system send emails?
+   - Payment gateway: Can process payments?
+3. Check logs:
+   - Go to /admin/system/logs
+   - Look for error messages
+   - Identify issue
+4. Take action:
+   - Restart service
+   - Clear cache
+   - Optimize database
+   - Scale servers (if traffic)
+5. Notify customers:
+   - Go to /admin → Post status update
+   - "We're experiencing slow performance. ETA fix: 1 hour"
+6. Monitor recovery
+7. Post resolution update
+8. Do post-mortem analysis
+
+RESULT: Issue fixed, customers informed
+
+
+================================================================================
+10. MAINTENANCE TASKS
+================================================================================
+
+DAILY TASKS:
+□ Check dashboard for failed payments
+□ Review error logs
+□ Monitor system status
+□ Check critical alerts
+
+WEEKLY TASKS:
+□ Review revenue metrics
+□ Check customer churn
+□ Review new signups
+□ Monitor API performance
+□ Review support tickets
+
+MONTHLY TASKS:
+□ Generate revenue report
+□ Analyze customer usage
+□ Review feature adoption
+□ Plan new features
+□ Review subscription stats
+□ Check backup status
+
+QUARTERLY TASKS:
+□ Review and adjust pricing
+□ Plan product roadmap
+□ Review security audit
+□ Update feature flags strategy
+□ Analyze competitor pricing
+□ Review customer retention strategy
+
+ANNUALLY TASKS:
+□ Renew SSL certificates
+□ Rotate API keys
+□ Review disaster recovery plan
+□ Conduct security audit
+□ Plan business strategy
+□ Review SLA commitments
+
+
+================================================================================
+                              END OF GUIDE
+================================================================================
+
+This guide covers all your capabilities as the owner/admin of the SaaS platform.
+
+Next Steps:
+1. Read this document carefully
+2. Understand the workflows
+3. When development is complete, you'll have these admin features available
+4. Use them to manage your customers and business
+
+Questions? Ready to start development?

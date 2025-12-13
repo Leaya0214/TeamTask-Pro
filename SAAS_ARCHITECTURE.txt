@@ -1,0 +1,877 @@
+================================================================================
+                    TASK MANAGEMENT SAAS - DATABASE ARCHITECTURE
+================================================================================
+
+PROJECT NAME: TeamTask Pro
+TYPE: Task Management System (Multi-Tenant SaaS)
+DATE: December 13, 2025
+
+================================================================================
+                         TABLE OF CONTENTS
+================================================================================
+
+1. Overall Architecture Diagram
+2. Database Tables Breakdown
+3. How It Works - Workflow
+4. Key Features & Implementation
+5. Tenant Isolation Strategy
+6. Entity Relationships (ERD)
+7. Next Steps
+
+================================================================================
+1. OVERALL ARCHITECTURE DIAGRAM
+================================================================================
+
+┌─────────────────────────────────────────────────────────────┐
+│                      FRONTEND LAYER                         │
+│         (Web/Mobile UI - Customer Facing)                   │
+└──────────────────────┬──────────────────────────────────────┘
+                       │
+┌──────────────────────▼──────────────────────────────────────┐
+│                   API GATEWAY / AUTH                        │
+│        (Token Validation, Rate Limiting, CORS)             │
+└──────────────────────┬──────────────────────────────────────┘
+                       │
+┌──────────────────────▼──────────────────────────────────────┐
+│               APPLICATION LAYER                             │
+│    (Controllers, Services, Business Logic)                  │
+└──────────────────────┬──────────────────────────────────────┘
+                       │
+┌──────────────────────▼──────────────────────────────────────┐
+│              DATABASE LAYER (MULTI-TENANT)                  │
+│         (Shared DB with Tenant Isolation)                   │
+└─────────────────────────────────────────────────────────────┘
+
+
+TENANT DATA HIERARCHY:
+
+┌─────────────────────────────────────────────────────────────┐
+│                      TENANT LAYER                           │
+├─────────────────────────────────────────────────────────────┤
+│  tenants → tenant_users → users                             │
+└─────────────────────────────────────────────────────────────┘
+                        │
+        ┌───────────────┼───────────────┐
+        │               │               │
+    PROJECTS        TEAMS          WORKSPACES
+        │               │               │
+    ┌───▼────────────────▼───────────────▼──┐
+    │          TASKS (Central Hub)          │
+    └─────────────┬────────────────────────┘
+                  │
+    ┌─────────────┼─────────────┐
+    │             │             │
+  SUBTASKS    COMMENTS    ATTACHMENTS
+    │             │             │
+    └─────────────┴─────────────┘
+                  │
+        ┌─────────┼─────────┐
+        │         │         │
+    LABELS   TAGS    STATUS_HISTORY
+
+
+================================================================================
+2. DATABASE TABLES BREAKDOWN
+================================================================================
+
+------- 2.1 TENANT & USER MANAGEMENT (SaaS Foundation) -------
+
+TABLE: tenants
+PURPOSE: Store information about each SaaS customer
+COLUMNS:
+  - id (Primary Key)
+  - name (Organization name)
+  - slug (URL-friendly name)
+  - subdomain (e.g., mycompany.teamtaskpro.com)
+  - status (active / inactive / suspended)
+  - subscription_plan_id (Foreign Key to subscription_plans)
+  - created_at
+  - updated_at
+
+TABLE: users
+PURPOSE: Store user account information (shared across tenants)
+COLUMNS:
+  - id (Primary Key)
+  - name (User's full name)
+  - email (Unique email address)
+  - password (Hashed password)
+  - email_verified_at (Email verification timestamp)
+  - created_at
+  - updated_at
+
+TABLE: tenant_users (Join Table)
+PURPOSE: Connect users to tenants and define their role
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - user_id (Foreign Key to users)
+  - role (admin / manager / member)
+  - joined_at (When user joined this tenant)
+
+
+------- 2.2 WORKSPACE & TEAM STRUCTURE -------
+
+TABLE: workspaces (Optional - for large organizations)
+PURPOSE: Organize projects into workspaces within a tenant
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - name (Workspace name)
+  - description (Optional description)
+  - created_by (Foreign Key to users)
+  - created_at
+
+TABLE: teams
+PURPOSE: Create teams that work on specific projects
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - workspace_id (Foreign Key to workspaces - Optional)
+  - name (Team name)
+  - description (Optional description)
+  - icon (Team icon/avatar)
+  - created_at
+
+TABLE: team_members
+PURPOSE: Manage team membership and roles
+COLUMNS:
+  - id (Primary Key)
+  - team_id (Foreign Key to teams)
+  - user_id (Foreign Key to users)
+  - role (lead / member)
+  - joined_at
+
+
+------- 2.3 PROJECTS -------
+
+TABLE: projects
+PURPOSE: Create projects that contain tasks
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - team_id (Foreign Key to teams)
+  - name (Project name)
+  - description (Project description)
+  - color (Color code for UI - #FF5733)
+  - status (active / archived)
+  - visibility (public / private)
+  - start_date (Project start date)
+  - end_date (Project deadline)
+  - created_by (Foreign Key to users)
+  - created_at
+  - updated_at
+
+
+------- 2.4 TASKS (Most Important) -------
+
+TABLE: tasks
+PURPOSE: Store all individual tasks
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - project_id (Foreign Key to projects)
+  - title (Task title)
+  - description (Task description - can be markdown)
+  - status (todo / in_progress / in_review / done)
+  - priority (low / medium / high / urgent)
+  - assigned_to (Foreign Key to users - who is responsible)
+  - created_by (Foreign Key to users - who created)
+  - start_date (When work starts)
+  - due_date (Task deadline)
+  - completed_at (When task was completed)
+  - order (For drag-drop ordering in Kanban)
+  - created_at
+  - updated_at
+
+TABLE: subtasks
+PURPOSE: Break down tasks into smaller pieces
+COLUMNS:
+  - id (Primary Key)
+  - task_id (Foreign Key to tasks)
+  - title (Subtask title)
+  - status (todo / done)
+  - assigned_to (Foreign Key to users)
+  - created_by (Foreign Key to users)
+  - due_date (Subtask deadline)
+  - created_at
+
+TABLE: task_checklists (Alternative to subtasks)
+PURPOSE: Simple checkbox items within a task
+COLUMNS:
+  - id (Primary Key)
+  - task_id (Foreign Key to tasks)
+  - title (Checklist item)
+  - is_checked (Boolean - true/false)
+  - created_at
+
+
+------- 2.5 COMMENTS & COLLABORATION -------
+
+TABLE: comments
+PURPOSE: Add comments to tasks and other items
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - commentable_id (ID of what we're commenting on)
+  - commentable_type (tasks / projects / etc - polymorphic)
+  - content (Comment text - can be markdown)
+  - user_id (Foreign Key to users - who commented)
+  - created_at
+  - updated_at
+
+TABLE: attachments
+PURPOSE: Store file attachments for tasks
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - attachable_id (ID of what we're attaching to)
+  - attachable_type (tasks / comments / etc - polymorphic)
+  - file_name (Original file name)
+  - file_path (Storage path)
+  - file_size (File size in bytes)
+  - file_type (image / document / etc)
+  - uploaded_by (Foreign Key to users)
+  - created_at
+
+
+------- 2.6 TASK TRACKING & HISTORY -------
+
+TABLE: task_statuses
+PURPOSE: Define custom workflow statuses per project
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - project_id (Foreign Key to projects)
+  - name (Status name - e.g., "Code Review")
+  - color (Color code for UI)
+  - order (Order in workflow)
+  - created_at
+
+TABLE: task_history
+PURPOSE: Track all changes to tasks (audit trail)
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - task_id (Foreign Key to tasks)
+  - user_id (Foreign Key to users - who made change)
+  - field_changed (What field changed - title / status / etc)
+  - old_value (Previous value)
+  - new_value (New value)
+  - changed_at (Timestamp of change)
+
+TABLE: time_tracking (Optional)
+PURPOSE: Track hours spent on tasks
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - task_id (Foreign Key to tasks)
+  - user_id (Foreign Key to users)
+  - spent_hours (Number of hours worked)
+  - description (What was done)
+  - logged_date (Date of work)
+  - created_at
+
+
+------- 2.7 LABELS & CATEGORIES -------
+
+TABLE: labels
+PURPOSE: Create reusable tags/labels for tasks
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - name (Label name - e.g., "Bug", "Feature")
+  - color (Color code)
+  - created_at
+
+TABLE: task_labels (Join Table)
+PURPOSE: Connect tasks to multiple labels
+COLUMNS:
+  - id (Primary Key)
+  - task_id (Foreign Key to tasks)
+  - label_id (Foreign Key to labels)
+
+TABLE: task_tags (Simple text tags)
+PURPOSE: Quick inline tags
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - task_id (Foreign Key to tasks)
+  - tag_name (Tag text)
+
+
+------- 2.8 NOTIFICATIONS & MENTIONS -------
+
+TABLE: notifications
+PURPOSE: Track notifications for users
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - user_id (Foreign Key to users - recipient)
+  - notifiable_id (ID of the notification object)
+  - notifiable_type (task_assigned / commented / mentioned)
+  - type (task_assigned / commented / mentioned)
+  - is_read (Boolean - has user seen it?)
+  - created_at
+
+TABLE: mentions (In comments)
+PURPOSE: Track @mentions in comments
+COLUMNS:
+  - id (Primary Key)
+  - comment_id (Foreign Key to comments)
+  - mentioned_user_id (Foreign Key to users - who was mentioned)
+  - created_at
+
+
+------- 2.9 ACTIVITY & AUDIT -------
+
+TABLE: activity_logs
+PURPOSE: Log all user actions for audit
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - user_id (Foreign Key to users)
+  - action (created / updated / deleted / viewed)
+  - model_type (tasks / projects / etc)
+  - model_id (Which record)
+  - changes (JSON data - what changed)
+  - ip_address (User's IP address)
+  - created_at
+
+
+------- 2.10 SUBSCRIPTION & BILLING (SaaS) -------
+
+TABLE: subscription_plans
+PURPOSE: Define pricing tiers
+COLUMNS:
+  - id (Primary Key)
+  - name (Starter / Pro / Enterprise)
+  - price (Monthly price in cents)
+  - features (JSON - list of features)
+  - max_projects (How many projects allowed)
+  - max_team_members (How many team members)
+  - max_storage (Storage limit in GB)
+  - billing_cycle (monthly / yearly)
+
+TABLE: subscriptions
+PURPOSE: Track each tenant's subscription
+COLUMNS:
+  - id (Primary Key)
+  - tenant_id (Foreign Key to tenants)
+  - plan_id (Foreign Key to subscription_plans)
+  - status (active / cancelled / suspended)
+  - started_at (When subscription started)
+  - ends_at (When subscription ends)
+  - auto_renew (Boolean - auto-renew enabled?)
+  - payment_method (credit_card / paypal / etc)
+  - created_at
+
+TABLE: invoices
+PURPOSE: Track billing invoices
+COLUMNS:
+  - id (Primary Key)
+  - subscription_id (Foreign Key to subscriptions)
+  - amount (Invoice amount in cents)
+  - status (paid / pending / failed)
+  - issue_date (Date invoice was issued)
+  - due_date (Payment due date)
+
+TABLE: payments
+PURPOSE: Track individual payments
+COLUMNS:
+  - id (Primary Key)
+  - invoice_id (Foreign Key to invoices)
+  - payment_method (credit_card / paypal / etc)
+  - amount (Payment amount in cents)
+  - transaction_id (ID from payment gateway)
+  - status (success / failed / pending)
+  - created_at
+
+
+================================================================================
+3. HOW IT WORKS - WORKFLOW
+================================================================================
+
+STEP 1: USER SIGNUP & TENANT CREATION
+─────────────────────────────────────
+1. User visits website and signs up
+2. New "users" record is created
+3. User creates a tenant (organization name, slug)
+4. New "tenants" record is created
+5. New "tenant_users" record links user to tenant as ADMIN
+6. User selects a subscription plan
+7. New "subscriptions" record is created
+
+ACTION: User Dashboard
+
+
+STEP 2: SETUP - CREATE TEAMS
+──────────────────────────────
+1. Admin user creates a team (e.g., "Frontend Team")
+2. New "teams" record is created
+3. Admin adds team members
+4. New "team_members" records are created for each member
+5. Each team member gets notification
+
+
+STEP 3: PROJECT CREATION
+─────────────────────────
+1. Admin/Manager creates a project
+2. New "projects" record is created
+3. Project is assigned to a team
+4. Team members are now working on this project
+
+ACTION: Team can see project in their dashboard
+
+
+STEP 4: TASK MANAGEMENT (Core Workflow)
+────────────────────────────────────────
+4a) CREATE TASK:
+   - Team member creates a task "Build Login Form"
+   - New "tasks" record created with status="todo"
+   - Task is assigned to someone (assigned_to field)
+   - Due date is set
+   - New "activity_logs" record (audit trail)
+   - Assignee gets notification
+
+4b) UPDATE TASK:
+   - Team member clicks task, updates status to "in_progress"
+   - "tasks" record is updated with new status
+   - New "task_history" record tracks the change
+   - New "activity_logs" record
+   - Notifications sent to team
+
+4c) ADD SUBTASKS:
+   - Breakdown "Build Login Form" into:
+     * Design mockup
+     * Build HTML
+     * Add CSS styling
+     * Add JavaScript validation
+   - Each "subtasks" record created
+
+4d) ADD COMMENTS:
+   - Team members add comments on task
+   - New "comments" records created
+   - @mention someone → new "notifications" record
+   - Comment history is tracked
+
+4e) ATTACH FILES:
+   - Upload mockup design image
+   - New "attachments" record created
+   - File stored in storage/app
+
+4f) LOG TIME:
+   - Developer logs "2 hours" on task
+   - New "time_tracking" record created
+   - Helps with billing and reporting
+
+4g) COMPLETE TASK:
+   - Mark all subtasks as done
+   - Move task to "done" status
+   - completed_at timestamp recorded
+   - Activity logged
+
+
+STEP 5: COLLABORATION & NOTIFICATIONS
+──────────────────────────────────────
+- When task assigned → notification sent
+- When mentioned in comment → notification sent
+- Activity feed shows recent changes
+- Team dashboard shows real-time updates
+
+
+STEP 6: REPORTING & ANALYTICS
+──────────────────────────────
+- Project overview (progress, deadline)
+- Team productivity (tasks completed per person)
+- Time tracking reports
+- Billing reports
+
+
+================================================================================
+4. KEY FEATURES & IMPLEMENTATION
+================================================================================
+
+FEATURE 1: KANBAN BOARD
+─────────────────────
+Tables Used: projects, tasks, task_statuses
+How It Works:
+  - Display columns for each status (todo, in_progress, in_review, done)
+  - Each task shows up in its status column
+  - Drag-drop to move task between statuses
+  - Task "order" field maintains position
+  - Real-time updates to collaborators
+
+FEATURE 2: TASK ASSIGNMENT & NOTIFICATIONS
+─────────────────────────────────────────
+Tables Used: tasks, team_members, notifications
+How It Works:
+  - Assign task to team member (set assigned_to)
+  - New notification created
+  - Assignee sees notification
+  - Can reply/comment on notification
+
+
+FEATURE 3: COMMENTS & MENTIONS
+──────────────────────────────
+Tables Used: comments, mentions, notifications, attachments
+How It Works:
+  - Type comment on task
+  - Use @username to mention
+  - Mentioned user gets notification
+  - Can reply to comments (threading)
+  - Attach images/files to comments
+
+
+FEATURE 4: FILE SHARING
+───────────────────────
+Tables Used: attachments, storage
+How It Works:
+  - Upload file to task
+  - File stored on server
+  - File metadata stored in attachments table
+  - Share link generated for download
+  - Version history optional
+
+
+FEATURE 5: ACTIVITY TIMELINE
+────────────────────────────
+Tables Used: activity_logs, task_history
+How It Works:
+  - Shows all changes to a task
+  - "John created this task"
+  - "Jane changed status to in_progress"
+  - "Mike added a comment"
+  - "Sara completed this task"
+
+
+FEATURE 6: TIME TRACKING
+────────────────────────
+Tables Used: time_tracking, tasks
+How It Works:
+  - Team member logs hours on task
+  - Estimated vs actual time
+  - Generate time reports
+  - Useful for billing clients
+
+
+FEATURE 7: CUSTOM STATUSES
+──────────────────────────
+Tables Used: task_statuses, projects
+How It Works:
+  - Each project can have custom workflow
+  - Project A: todo → doing → done
+  - Project B: todo → design → development → testing → done
+  - Colors for each status
+  - Order determines workflow
+
+
+FEATURE 8: LABELS & FILTERING
+──────────────────────────────
+Tables Used: labels, task_labels, tasks
+How It Works:
+  - Create labels: "Bug", "Feature", "Documentation"
+  - Tag tasks with labels
+  - Filter tasks by label
+  - Multi-label support
+
+
+FEATURE 9: BULK ACTIONS
+──────────────────────
+Supports:
+  - Bulk assign tasks
+  - Bulk change status
+  - Bulk add labels
+  - Bulk delete
+
+
+FEATURE 10: REPORTING & ANALYTICS
+─────────────────────────────────
+Reports:
+  - Project Progress: % tasks completed
+  - Team Performance: tasks/person/week
+  - Time Tracking: hours logged per task
+  - Overdue Tasks: what's behind schedule
+  - Workload: who's overloaded
+
+
+================================================================================
+5. TENANT ISOLATION STRATEGY
+================================================================================
+
+CRITICAL FOR SAAS: Never let one tenant see another's data!
+
+PRINCIPLE: Every query must filter by tenant_id
+
+EXAMPLE 1 - Get all tasks for current user:
+────────────────────────────────────────────
+WRONG:
+  $tasks = Task::all(); // Shows all tasks from all tenants!
+
+CORRECT:
+  $tenantId = auth()->user()->current_tenant_id;
+  $tasks = Task::where('tenant_id', $tenantId)->get();
+
+
+EXAMPLE 2 - Middleware to set tenant context:
+──────────────────────────────────────────────
+In every request:
+  1. Read tenant_id from subdomain or header
+  2. Verify user belongs to that tenant
+  3. Set it in auth context
+  4. All queries auto-filtered by middleware
+
+
+EXAMPLE 3 - Scopes in Models:
+─────────────────────────────
+class Task extends Model {
+    public function scopeForTenant($query) {
+        return $query->where('tenant_id', auth()->user()->current_tenant_id);
+    }
+}
+
+Usage:
+  Task::forTenant()->get(); // Only gets current tenant's tasks
+
+
+EXAMPLE 4 - Policies for authorization:
+────────────────────────────────────────
+Before allowing action on task:
+  1. Check user belongs to task's tenant
+  2. Check user has required role
+  3. Check user has required permission
+
+
+CHECKLIST FOR ISOLATION:
+  ✓ All tables have tenant_id except: users, subscription_plans
+  ✓ All queries include tenant_id filter
+  ✓ All API routes protected by auth & tenant middleware
+  ✓ All tests verify tenant isolation
+  ✓ Database permissions locked down per tenant
+
+
+================================================================================
+6. ENTITY RELATIONSHIPS (ERD)
+================================================================================
+
+USERS RELATIONSHIPS:
+├─ 1:M ──── TenantUsers (one user, many tenants)
+├─ 1:M ──── TeamMembers (one user, many teams)
+├─ 1:M ──── Tasks (created_by, assigned_to)
+├─ 1:M ──── Comments (comments by this user)
+├─ 1:M ──── ActivityLogs (actions by this user)
+└─ 1:M ──── Notifications (notifications to this user)
+
+TENANTS RELATIONSHIPS:
+├─ 1:M ──── TenantUsers (one tenant, many users)
+├─ 1:M ──── Teams (one tenant, many teams)
+├─ 1:M ──── Projects (one tenant, many projects)
+├─ 1:M ──── Tasks (one tenant, many tasks)
+├─ 1:M ──── Comments (one tenant, many comments)
+├─ 1:M ──── Attachments (one tenant, many files)
+├─ 1:M ──── Labels (one tenant, many labels)
+├─ 1:M ──── ActivityLogs (one tenant, many logs)
+├─ 1:M ──── Subscriptions (one tenant, many subscriptions)
+└─ M:1 ──── SubscriptionPlans (one plan, many subscriptions)
+
+TEAMS RELATIONSHIPS:
+├─ 1:M ──── TeamMembers (one team, many members)
+├─ 1:M ──── Projects (one team, many projects)
+└─ M:1 ──── Tenants (many teams, one tenant)
+
+PROJECTS RELATIONSHIPS:
+├─ 1:M ──── Tasks (one project, many tasks)
+├─ 1:M ──── TaskStatuses (one project, many custom statuses)
+├─ M:1 ──── Teams (many projects, one team)
+└─ M:1 ──── Tenants (many projects, one tenant)
+
+TASKS RELATIONSHIPS (MOST COMPLEX):
+├─ 1:M ──── Subtasks (one task, many subtasks)
+├─ 1:M ──── TaskChecklists (one task, many checklists)
+├─ 1:M ──── Comments (one task, many comments)
+├─ 1:M ──── Attachments (one task, many files)
+├─ 1:M ──── TaskHistory (one task, many changes)
+├─ M:M ──── Labels (many tasks, many labels)
+├─ 1:M ──── TimeTracking (one task, many time entries)
+├─ M:1 ──── Projects (many tasks, one project)
+├─ M:1 ──── Tenants (many tasks, one tenant)
+├─ M:1 ──── Users - CreatedBy (many tasks created by one user)
+├─ M:1 ──── Users - AssignedTo (many tasks assigned to one user)
+└─ 1:M ──── Notifications (one task, many notifications)
+
+COMMENTS RELATIONSHIPS:
+├─ 1:M ──── Mentions (one comment, many mentions)
+├─ 1:M ──── Attachments (one comment, many attachments)
+├─ M:1 ──── Users (many comments by one user)
+└─ M:1 ──── Tenants (many comments in one tenant)
+
+
+================================================================================
+7. NEXT STEPS
+================================================================================
+
+PHASE 1: DATABASE SETUP (Current)
+─────────────────────────────────
+Task 1.1: Create all migrations
+  - 01_create_tenants_table.php
+  - 02_create_users_table.php
+  - 03_create_tenant_users_table.php
+  - 04_create_workspaces_table.php
+  - 05_create_teams_table.php
+  - 06_create_team_members_table.php
+  - 07_create_projects_table.php
+  - 08_create_tasks_table.php
+  - 09_create_subtasks_table.php
+  - 10_create_task_checklists_table.php
+  - 11_create_comments_table.php
+  - 12_create_attachments_table.php
+  - 13_create_labels_table.php
+  - 14_create_task_labels_table.php
+  - 15_create_task_tags_table.php
+  - 16_create_task_statuses_table.php
+  - 17_create_task_history_table.php
+  - 18_create_time_tracking_table.php
+  - 19_create_notifications_table.php
+  - 20_create_mentions_table.php
+  - 21_create_activity_logs_table.php
+  - 22_create_subscription_plans_table.php
+  - 23_create_subscriptions_table.php
+  - 24_create_invoices_table.php
+  - 25_create_payments_table.php
+
+Task 1.2: Run migrations
+  - php artisan migrate
+
+Task 1.3: Create factories and seeders
+  - Factory for each model
+  - Seeders for test data
+
+
+PHASE 2: MODELS & RELATIONSHIPS
+────────────────────────────────
+Task 2.1: Create all model files
+  - app/Models/Tenant.php
+  - app/Models/User.php
+  - app/Models/Team.php
+  - app/Models/Project.php
+  - app/Models/Task.php
+  - app/Models/Comment.php
+  - app/Models/Attachment.php
+  - etc.
+
+Task 2.2: Define relationships
+  - hasMany, belongsTo, belongsToMany
+  - Polymorphic relationships for comments/attachments
+  - Custom scopes for tenant filtering
+
+
+PHASE 3: AUTHENTICATION & AUTHORIZATION
+─────────────────────────────────────────
+Task 3.1: Setup Laravel Sanctum
+  - Token-based authentication
+  - Multi-device support
+
+Task 3.2: Create policies
+  - TaskPolicy (can user view/edit/delete task?)
+  - ProjectPolicy
+  - TeamPolicy
+  - etc.
+
+Task 3.3: Create middleware
+  - TenantMiddleware (set current tenant)
+  - VerifyTenantAccess (verify user belongs to tenant)
+
+
+PHASE 4: API ENDPOINTS
+──────────────────────
+Task 4.1: Create controllers
+  - TaskController (CRUD + custom actions)
+  - ProjectController
+  - TeamController
+  - CommentController
+  - AttachmentController
+  - etc.
+
+Task 4.2: Define routes
+  - api/v1/tasks
+  - api/v1/projects
+  - api/v1/teams
+  - etc.
+
+Task 4.3: Add request validation
+  - StoreTaskRequest
+  - UpdateTaskRequest
+  - etc.
+
+
+PHASE 5: FRONTEND
+─────────────────
+Task 5.1: Build dashboard
+  - Project list
+  - Task list / Kanban board
+  - Quick stats
+
+Task 5.2: Build task details page
+  - Show task info
+  - Comments section
+  - Attachments
+  - Activity timeline
+
+Task 5.3: Build team management
+  - Add/remove members
+  - Change roles
+
+
+PHASE 6: ADVANCED FEATURES
+──────────────────────────
+Task 6.1: Real-time updates
+  - WebSockets (Laravel Reverb or Pusher)
+  - Real-time task updates
+  - Live comments
+
+Task 6.2: Notifications
+  - Database notifications
+  - Email notifications
+  - In-app notifications
+
+Task 6.3: File handling
+  - AWS S3 or local storage
+  - File versioning
+  - Virus scanning
+
+Task 6.4: Payment integration
+  - Stripe or Razorpay
+  - Subscription management
+  - Invoice generation
+
+
+PHASE 7: TESTING
+────────────────
+Task 7.1: Unit tests
+  - Model tests
+  - Business logic tests
+
+Task 7.2: Feature tests
+  - API endpoint tests
+  - Authentication tests
+  - Tenant isolation tests
+
+Task 7.3: E2E tests
+  - User workflows
+  - UI tests
+
+
+PHASE 8: DEPLOYMENT
+───────────────────
+Task 8.1: Setup production server
+Task 8.2: CI/CD pipeline
+Task 8.3: Monitoring & logging
+Task 8.4: Backups & disaster recovery
+
+
+================================================================================
+
+Questions? Ready to start implementing?
+
+Next: Should we start with creating migrations? (Phase 1)
+
+================================================================================
