@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('system_logs', function (Blueprint $table) {
-           $table->id();
-$table->string('level'); // info, warning, error
-$table->text('message');
-$table->json('context')->nullable();
-$table->timestamp('occurred_at')->useCurrent();
+            $table->id();
+            $table->string('level'); // info, warning, error
+            $table->text('message');
+            $table->json('context')->nullable();
+            $table->timestamp('occurred_at')->useCurrent();
         });
     }
 

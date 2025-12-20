@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('api_keys', function (Blueprint $table) {
-           $table->id();
+            $table->id();
             $table->foreignId('tenant_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('name'); // e.g. Mobile App, Zapier
             $table->string('key')->unique();

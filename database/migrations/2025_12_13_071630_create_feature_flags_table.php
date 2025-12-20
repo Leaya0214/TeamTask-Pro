@@ -13,11 +13,11 @@ return new class extends Migration
     {
         Schema::create('feature_flags', function (Blueprint $table) {
             $table->id();
-$table->string('key')->unique(); // e.g. enable_time_tracking
-$table->enum('scope', ['global', 'tenant'])->default('global');
-$table->foreignId('tenant_id')->nullable()->constrained()->cascadeOnDelete();
-$table->boolean('is_enabled')->default(false);
-$table->timestamps();
+            $table->string('key')->unique(); // e.g. enable_time_tracking
+            $table->enum('scope', ['global', 'tenant'])->default('global');
+            $table->foreignId('tenant_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->boolean('is_enabled')->default(false);
+            $table->timestamps();
         });
     }
 

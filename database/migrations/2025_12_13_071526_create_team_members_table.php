@@ -18,7 +18,6 @@ return new class extends Migration
             $table->string('role')->default('member'); // lead, member
             $table->timestamp('joined_at')->useCurrent();
             $table->timestamps();
-            
             $table->unique(['team_id', 'user_id']);
         });
     }
