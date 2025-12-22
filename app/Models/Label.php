@@ -13,6 +13,6 @@ class Label extends Model
 
     public function tasks()
     {
-        return $this->belongsToMany(Task::class, 'task_labels');
+        return $this->belongsToMany(Task::class, 'task_labels');//Many Label has many task
     }
 }

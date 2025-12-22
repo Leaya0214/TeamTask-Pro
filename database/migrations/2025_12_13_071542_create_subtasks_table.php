@@ -19,6 +19,7 @@ return new class extends Migration
             $table->foreignId('assigned_to')->nullable()->constrained('users');
             $table->foreignId('created_by')->constrained('users');
             $table->date('due_date')->nullable();
+            $table->string('status')->default('in_progress'); // in_progress, done
             $table->timestamps();
         });
     }
