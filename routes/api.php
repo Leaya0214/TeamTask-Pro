@@ -5,6 +5,12 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\TeamController;
+use App\Http\Controllers\Api\CommentController;
+use App\Http\Controllers\Api\AttachmentController;
+use App\Http\Controllers\Api\SubtaskController;
+use App\Http\Controllers\Api\LabelController;
+use App\Http\Controllers\Api\TaskChecklistController;
+use App\Http\Controllers\Api\WorkspaceController;
 
 // Protected API routes - require authentication and tenant context
 Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
@@ -14,14 +20,44 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
         return $request->user();
     });
 
-    // Tasks
-    Route::apiResource('tasks', TaskController::class);
-
-    // Projects
-    Route::apiResource('projects', ProjectController::class);
+    // Workspaces
+    Route::apiResource('workspaces', WorkspaceController::class);
 
     // Teams
     Route::apiResource('teams', TeamController::class);
     Route::post('/teams/{team}/members', [TeamController::class, 'addMember']);
     Route::delete('/teams/{team}/members/{userId}', [TeamController::class, 'removeMember']);
+
+    // Projects
+    Route::apiResource('projects', ProjectController::class);
+
+    // Tasks
+    Route::apiResource('tasks', TaskController::class);
+
+    // Subtasks
+    Route::get('/tasks/{task}/subtasks', [SubtaskController::class, 'index']);
+    Route::post('/tasks/{task}/subtasks', [SubtaskController::class, 'store']);
+    Route::get('/subtasks/{subtask}', [SubtaskController::class, 'show']);
+    Route::put('/subtasks/{subtask}', [SubtaskController::class, 'update']);
+    Route::delete('/subtasks/{subtask}', [SubtaskController::class, 'destroy']);
+    Route::post('/subtasks/{subtask}/toggle', [SubtaskController::class, 'toggle']);
+
+    // Task Checklists
+    Route::get('/tasks/{task}/checklists', [TaskChecklistController::class, 'index']);
+    Route::post('/tasks/{task}/checklists', [TaskChecklistController::class, 'store']);
+    Route::put('/checklists/{checklist}', [TaskChecklistController::class, 'update']);
+    Route::delete('/checklists/{checklist}', [TaskChecklistController::class, 'destroy']);
+    Route::post('/checklists/{checklist}/toggle', [TaskChecklistController::class, 'toggle']);
+
+    // Comments
+    Route::apiResource('comments', CommentController::class);
+
+    // Attachments
+    Route::apiResource('attachments', AttachmentController::class);
+    Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download']);
+
+    // Labels
+    Route::apiResource('labels', LabelController::class);
+    Route::post('/labels/{label}/attach', [LabelController::class, 'attachToTask']);
+    Route::delete('/labels/{label}/tasks/{task}', [LabelController::class, 'detachFromTask']);
 });
