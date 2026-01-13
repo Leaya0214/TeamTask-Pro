@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Models\Task;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Validator;
+use App\Http\Requests\StoreTaskRequest;
+use App\Http\Requests\UpdateTaskRequest;
 
 class TaskController extends Controller
 {
@@ -44,24 +45,9 @@ class TaskController extends Controller
     /**
      * Store a newly created task.
      */
-    public function store(Request $request)
+    public function store(StoreTaskRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'project_id' => 'required|exists:projects,id',
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'status' => 'nullable|in:todo,in_progress,in_review,done',
-            'priority' => 'nullable|in:low,medium,high,urgent',
-            'assigned_to' => 'nullable|exists:users,id',
-            'start_date' => 'nullable|date',
-            'due_date' => 'nullable|date',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        $task = Task::create(array_merge($validator->validated(), [
+        $task = Task::create(array_merge($request->validated(), [
             'created_by' => auth()->id(),
             'status' => $request->status ?? 'todo',
             'priority' => $request->priority ?? 'medium',
@@ -90,24 +76,9 @@ class TaskController extends Controller
     /**
      * Update the specified task.
      */
-    public function update(Request $request, Task $task)
+    public function update(UpdateTaskRequest $request, Task $task)
     {
-        $validator = Validator::make($request->all(), [
-            'title' => 'sometimes|string|max:255',
-            'description' => 'nullable|string',
-            'status' => 'sometimes|in:todo,in_progress,in_review,done',
-            'priority' => 'sometimes|in:low,medium,high,urgent',
-            'assigned_to' => 'nullable|exists:users,id',
-            'start_date' => 'nullable|date',
-            'due_date' => 'nullable|date',
-            'order' => 'sometimes|integer',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        $task->update($validator->validated());
+        $task->update($request->validated());
 
         // Mark as completed if status changed to done
         if ($request->status === 'done' && !$task->completed_at) {

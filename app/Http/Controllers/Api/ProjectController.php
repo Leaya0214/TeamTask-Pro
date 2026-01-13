@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Validator;
+use App\Http\Requests\StoreProjectRequest;
+use App\Http\Requests\UpdateProjectRequest;
 
 class ProjectController extends Controller
 {
@@ -34,24 +35,9 @@ class ProjectController extends Controller
     /**
      * Store a newly created project.
      */
-    public function store(Request $request)
+    public function store(StoreProjectRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'team_id' => 'required|exists:teams,id',
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'color' => 'nullable|string|max:7',
-            'status' => 'nullable|in:active,archived',
-            'visibility' => 'nullable|in:public,private',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        $project = Project::create(array_merge($validator->validated(), [
+        $project = Project::create(array_merge($request->validated(), [
             'created_by' => auth()->id(),
             'status' => $request->status ?? 'active',
             'visibility' => $request->visibility ?? 'public',
@@ -76,23 +62,9 @@ class ProjectController extends Controller
     /**
      * Update the specified project.
      */
-    public function update(Request $request, Project $project)
+    public function update(UpdateProjectRequest $request, Project $project)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'sometimes|string|max:255',
-            'description' => 'nullable|string',
-            'color' => 'nullable|string|max:7',
-            'status' => 'sometimes|in:active,archived',
-            'visibility' => 'sometimes|in:public,private',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        $project->update($validator->validated());
+        $project->update($request->validated());
 
         return response()->json($project->load(['team', 'owner']));
     }

@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\TeamController;
@@ -12,6 +13,10 @@ use App\Http\Controllers\Api\LabelController;
 use App\Http\Controllers\Api\TaskChecklistController;
 use App\Http\Controllers\Api\WorkspaceController;
 
+// Public authentication routes
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
 // Protected API routes - require authentication and tenant context
 Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     
@@ -19,6 +24,11 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
+
+    // Authentication (protected routes)
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout-all', [AuthController::class, 'logoutAll']);
 
     // Workspaces
     Route::apiResource('workspaces', WorkspaceController::class);

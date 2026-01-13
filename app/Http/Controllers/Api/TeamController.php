@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Models\Team;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Validator;
+use App\Http\Requests\StoreTeamRequest;
+use App\Http\Requests\UpdateTeamRequest;
 
 class TeamController extends Controller
 {
@@ -29,20 +30,9 @@ class TeamController extends Controller
     /**
      * Store a newly created team.
      */
-    public function store(Request $request)
+    public function store(StoreTeamRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'workspace_id' => 'nullable|exists:workspaces,id',
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'icon' => 'nullable|string|max:255',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        $team = Team::create($validator->validated());
+        $team = Team::create($request->validated());
 
         // Add creator as team lead
         $team->members()->attach(auth()->id(), [
@@ -68,19 +58,9 @@ class TeamController extends Controller
     /**
      * Update the specified team.
      */
-    public function update(Request $request, Team $team)
+    public function update(UpdateTeamRequest $request, Team $team)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'sometimes|string|max:255',
-            'description' => 'nullable|string',
-            'icon' => 'nullable|string|max:255',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        $team->update($validator->validated());
+        $team->update($request->validated());
 
         return response()->json($team->load(['workspace', 'members']));
     }
