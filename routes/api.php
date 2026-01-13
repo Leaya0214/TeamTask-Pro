@@ -12,6 +12,10 @@ use App\Http\Controllers\Api\SubtaskController;
 use App\Http\Controllers\Api\LabelController;
 use App\Http\Controllers\Api\TaskChecklistController;
 use App\Http\Controllers\Api\WorkspaceController;
+use App\Http\Controllers\Api\ActivityLogController;
+use App\Http\Controllers\Api\TaskSearchController;
+use App\Http\Controllers\Api\BulkTaskController;
+use App\Http\Controllers\Api\TimeTrackingController;
 
 // Public authentication routes
 Route::post('/register', [AuthController::class, 'register']);
@@ -70,4 +74,24 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::apiResource('labels', LabelController::class);
     Route::post('/labels/{label}/attach', [LabelController::class, 'attachToTask']);
     Route::delete('/labels/{label}/tasks/{task}', [LabelController::class, 'detachFromTask']);
+
+    // Activity Logs
+    Route::get('/activity-logs', [ActivityLogController::class, 'index']);
+    Route::get('/activity-logs/{modelType}/{modelId}', [ActivityLogController::class, 'forModel']);
+
+    // Task Search & Filtering
+    Route::get('/tasks/search', [TaskSearchController::class, 'search']);
+    Route::get('/tasks/overdue', [TaskSearchController::class, 'overdue']);
+    Route::get('/tasks/my-tasks', [TaskSearchController::class, 'myTasks']);
+    Route::get('/tasks/created-by-me', [TaskSearchController::class, 'createdByMe']);
+
+    // Bulk Operations
+    Route::post('/tasks/bulk-update', [BulkTaskController::class, 'bulkUpdate']);
+    Route::post('/tasks/bulk-delete', [BulkTaskController::class, 'bulkDelete']);
+    Route::post('/tasks/bulk-assign', [BulkTaskController::class, 'bulkAssign']);
+    Route::post('/tasks/bulk-add-labels', [BulkTaskController::class, 'bulkAddLabels']);
+
+    // Time Tracking
+    Route::apiResource('time-tracking', TimeTrackingController::class);
+    Route::get('/tasks/{task}/time-summary', [TimeTrackingController::class, 'taskSummary']);
 });
